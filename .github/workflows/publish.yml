@@ -49,7 +49,7 @@ jobs:
           node-version: '22'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build
         run: npm run build
@@ -59,6 +59,17 @@ jobs:
         with:
           command: lint
           strict: 'true'
+
+      - name: Verify bundled package entrypoint
+        run: |
+          set -euo pipefail
+          test -s package/lib/server.js
+          node --check package/lib/server.js
+          aux4 aux4 pkger build package
+          ARCHIVE="aux4_api_$(jq -r '.version' package/.aux4).zip"
+          test -f "$ARCHIVE"
+          unzip -l "$ARCHIVE" | grep -F 'aux4/api/lib/server.js'
+          test "$(unzip -p "$ARCHIVE" aux4/api/lib/server.js | wc -c | tr -d ' ')" -gt 0
 
   test-linux:
     needs: [lint]
@@ -73,7 +84,7 @@ jobs:
           node-version: '22'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Test command wrapper
         run: node --test test/command-wrapper.test.cjs
@@ -99,21 +110,10 @@ jobs:
           node-version: '22'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build
         run: npm run build
-
-      - name: Verify bundled package entrypoint
-        run: |
-          set -euo pipefail
-          test -s package/lib/server.js
-          node --check package/lib/server.js
-          aux4 aux4 pkger build package
-          ARCHIVE="aux4_api_$(jq -r '.version' package/.aux4).zip"
-          test -f "$ARCHIVE"
-          unzip -l "$ARCHIVE" | grep -F 'aux4/api/lib/server.js'
-          test "$(unzip -p "$ARCHIVE" aux4/api/lib/server.js | wc -c | tr -d ' ')" -gt 0
 
       - name: Mint prod hub publish token
         id: mint
