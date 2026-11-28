@@ -15,7 +15,7 @@ digest=$(curl --proto '=https' -fsS -A "$user_agent" "$dev" | jq -er --arg versi
 
 gh release download "$tag" --pattern "$archive"
 echo "$digest  $archive" | sha256sum --check
-unzip -p "$archive" .aux4 | jq -e --arg version "$version" '
+unzip -p "$archive" aux4/api/.aux4 | jq -e --arg version "$version" '
   .scope == "aux4" and .name == "api" and .version == $version and
   (.repository // "public") == "public" and .private != true' >/dev/null
 unzip -p "$archive" aux4/api/lib/server.js | cmp - package/lib/server.js
