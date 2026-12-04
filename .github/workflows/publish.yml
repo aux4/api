@@ -87,7 +87,7 @@ jobs:
         run: npm ci
 
       - name: Test command wrapper
-        run: node --test test/command-wrapper.test.cjs
+        run: node --test test/command-wrapper.test.cjs test/sessionToken.test.cjs test/authRenewal.test.cjs
 
       - name: Test
         uses: aux4/action@v1
