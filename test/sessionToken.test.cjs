@@ -27,3 +27,17 @@ test("legacy identity-only session JWTs remain readable during migration", () =>
   assert.equal(SessionToken.unseal(token, "legacy-secret"), null);
   assert.equal(SessionToken.verify(token, "legacy-secret").sub, "legacy-user");
 });
+
+test("large OAuth credentials fit a browser cookie and can renew after a cold start", () => {
+  const accessToken = "a".repeat(6550);
+  const cookie = SessionToken.seal({ sub: "u", __oauth: { accessToken, refreshToken: "refresh",
+    expiresAt: Math.floor(Date.now() / 1000) + 900 } }, "secret", 1800);
+  assert.ok(cookie.length < 4000);
+  assert.equal(SessionToken.unseal(cookie, "secret").__oauth.accessToken, accessToken);
+  delete require.cache[require.resolve("../lib/handler/OAuthAccessCache")];
+  delete require.cache[require.resolve("../lib/handler/SessionToken")];
+  const cold = require("../lib/handler/SessionToken").unseal(cookie, "secret");
+  assert.equal(cold.__oauth.accessToken, undefined);
+  assert.equal(cold.__oauth.refreshToken, "refresh");
+  assert.equal(cold.__oauth.expiresAt, 0);
+});
